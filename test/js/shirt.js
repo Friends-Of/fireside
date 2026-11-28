@@ -12,6 +12,7 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 
 /* ------------------------------ ORB presets ------------------------------ */
 const NIGHT={green:'#ffd6a0',magenta:'#a5b9ed'};
+const FABRIC_DARK=.5,FABRIC_SHEEN=.55;   // fabric colour and sheen, relative to the ORB export (see where the model loads)
 export const PRESETS={
   softbox:{label:'Neutral',exposure:1,hemi:.15,hemiSky:'#ffffff',hemiGround:'#b8b8b8',key:1.28,keyColor:'#ffffff',keyPos:[-.8,1.1,2.4],fill:.86,fillColor:'#ffffff',fillPos:[1.5,.5,2.4],rim:.24,rimColor:'#ffffff',rimPos:[.5,1.5,-1.8],env:.2},
   studio:{label:'Studio',exposure:.98,hemi:.32,hemiSky:'#ffffff',hemiGround:'#c2bdb6',key:2.05,keyColor:'#fff5e9',keyPos:[-1.65,1.85,1.35],fill:.48,fillColor:'#eef3fb',fillPos:[1.55,.45,1.0],rim:.85,rimColor:'#ffffff',rimPos:[.45,1.1,-1.8],env:.55},
@@ -495,6 +496,8 @@ vec4 orbEnv(vec3 d,float r){vec4 c=textureCubeUV(envMap,d,r)*uEnvWA;if(uEnvWB>0.
       for(const [from,to] of [['_flow','aFlow'],['_motion_anchor','aMotionAnchor'],['_artwork_uv','aArtworkUv'],['_artwork_clamp','aArtworkClamp']])
         if(g.attributes[from]){g.setAttribute(to,g.attributes[from]);g.deleteAttribute(from);}
       o.material=o.material.clone();   // ORB clones per mesh; patches differ by mesh
+      // a deeper black than the ORB export: half the fabric colour and a little over half its sheen (the print is drawn over the fabric, so it keeps its brightness)
+      o.material.color?.multiplyScalar(FABRIC_DARK);o.material.sheenColor?.multiplyScalar(FABRIC_SHEEN);
       for(const value of Object.values(o.material))if(value?.isTexture)value.anisotropy=aniso;
       o.material.side=THREE.DoubleSide;
       patchFabric(o.material,info);
