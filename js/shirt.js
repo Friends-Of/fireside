@@ -12,13 +12,159 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 
 /* ------------------------------ ORB presets ------------------------------ */
 const NIGHT={green:'#ffd6a0',magenta:'#a5b9ed'};
-const FABRIC_DARK=.5,FABRIC_SHEEN=.55;   // fabric colour and sheen, relative to the ORB export (see where the model loads)
+const FABRIC_DARK=.5,FABRIC_SHEEN=.55,FABRIC_WASH=.3;   // fabric colour and sheen relative to the ORB export; strength of the mineral wash (0 = plain black)
+// the wash's look (see the mineral wash notes above the shader code)
+const WASH_TUNE={uWScale:.44,uWMot:.28,uWSoft:.45,uWPts:.52,uWPtsSize:1,uWCrk:.61,uWCrkSharp:11,uWDust:.12,uWOpen:.03,uWTone:.3,uWBright:.24,uWMatte:.1,uWSheen:.4};   // the wash look, as tuned by Ivan
 export const PRESETS={
   softbox:{label:'Neutral',exposure:1,hemi:.15,hemiSky:'#ffffff',hemiGround:'#b8b8b8',key:1.28,keyColor:'#ffffff',keyPos:[-.8,1.1,2.4],fill:.86,fillColor:'#ffffff',fillPos:[1.5,.5,2.4],rim:.24,rimColor:'#ffffff',rimPos:[.5,1.5,-1.8],env:.2},
-  studio:{label:'Studio',exposure:.98,hemi:.32,hemiSky:'#ffffff',hemiGround:'#c2bdb6',key:2.05,keyColor:'#fff5e9',keyPos:[-1.65,1.85,1.35],fill:.48,fillColor:'#eef3fb',fillPos:[1.55,.45,1.0],rim:.85,rimColor:'#ffffff',rimPos:[.45,1.1,-1.8],env:.55},
+  studio:{label:'Studio',exposure:.98,hemi:.32,hemiSky:'#ffffff',hemiGround:'#c1bfbb',key:2.05,keyColor:'#fffaf4',keyPos:[-1.65,1.85,1.35],fill:.48,fillColor:'#eef3fb',fillPos:[1.55,.45,1.0],rim:.85,rimColor:'#ffffff',rimPos:[.45,1.1,-1.8],env:.55},
   night:{label:'City night',exposure:1,hemi:.025,hemiSky:'#a5b9ed',hemiGround:'#252a38',key:.4125,keyColor:NIGHT.green,keyPos:[-1.7,2.4,1.4],fill:.12,fillColor:NIGHT.magenta,fillPos:[1.5,.6,.95],rim:.2875,rimColor:NIGHT.magenta,rimPos:[.8,1.1,-1.6],env:.1125},
   uv:{label:'Black light',exposure:1,hemi:.035,hemiSky:'#77718f',hemiGround:'#252030',key:.18,keyColor:'#824bff',keyPos:[-1.65,1.85,1.35],fill:.07,fillColor:'#c1c3d2',fillPos:[1.55,.45,1],rim:.18,rimColor:'#6633ef',rimPos:[.45,1.1,-1.8],env:.45}
 };
+
+
+/* ---------------- mineral black pigment dye ----------------
+   The stone-tumbled wash, made in the fabric shader: 3D noise over the garment's own resting shape (so it never
+   repeats, has no seams across the pattern pieces and stays put on the cloth as it moves), applied to the cotton's
+   colour before lighting, so folds, shadows, the knit and the sheen all work on it like the real dye. Layers, as in
+   the reference shots: soft warped clouds of lighter wash, thin branching crackle inside them, a fine fibre speckle,
+   and extra wear round the openings (collar, sleeve ends, bottom hem). Fine detail fades out before it
+   gets smaller than a pixel, so it never shimmers. */
+const WASH_VERT_HEAD=`
+attribute float aOpen;varying vec3 vWashPos;varying float vOpen;
+`;
+const WASH_VERT=`vWashPos=position;vOpen=aOpen;`;
+const WASH_FRAG_HEAD=`
+uniform float uWash,uWScale,uWMot,uWSoft,uWPts,uWPtsSize,uWCrk,uWCrkSharp,uWDust,uWOpen,uWTone,uWBright,uWMatte,uWSheen;
+varying vec3 vWashPos;varying float vOpen;
+float kWash=0.0;
+vec4 wPerm(vec4 x){return mod(((x*34.0)+1.0)*x,289.0);}
+float wNoise(vec3 v){   // 3D simplex noise, -1..1
+  const vec2 C=vec2(1.0/6.0,1.0/3.0);const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.0-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+2.0*C.xxx;vec3 x3=x0-1.0+3.0*C.xxx;
+  i=mod(i,289.0);
+  vec4 p=wPerm(wPerm(wPerm(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=1.0/7.0;vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.0+1.0;vec4 s1=floor(b1)*2.0+1.0;vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=inversesqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);m=m*m;
+  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}
+float wFade(float freq,float fw){return 1.0-smoothstep(.22,.55,freq*fw);}   // detail smaller than a pixel fades out
+float washMask(vec3 p,float fw,float open){
+  p*=uWScale;fw*=uWScale;   // one control for the size of everything
+  // a soft base of small clouds (the wash's unevenness), gently warped, under the fine detail
+  float big=wNoise(p*11.0+19.7)*.6+wNoise(p*23.0-4.1)*.4;
+  vec3 w=vec3(wNoise(p*20.0+11.3),wNoise(p*20.0+27.1),wNoise(p*20.0+3.7));
+  vec3 q=p*95.0+w*.35;
+  float f220=wFade(220.0,fw),mot=.6*wNoise(q)+(f220>0.0?.4*wNoise(q*2.3+5.1)*f220:0.0);
+  float f320=wFade(320.0,fw),f700=wFade(700.0,fw);
+  float dust=(f320>0.0?.6*wNoise(p*320.0)*f320:0.0)+(f700>0.0?.4*wNoise(p*700.0+2.3)*f700:0.0);
+  float pch=smoothstep(-.35-uWSoft,.55+uWSoft,mot*.75+big*.5+dust*.2);
+  // fine points: dense small bright specks; where they'd be smaller than a pixel they become their average
+  float pf=1300.0/uWPtsSize;
+  float fp=wFade(pf*1.7,fw),pts=.07;
+  if(fp>0.0){   // only worked out where it can be seen (it's skipped when smaller than a pixel)
+    float pt=smoothstep(.66,.74,wNoise(p*pf+41.0)*.5+.5);
+    float pt2=smoothstep(.70,.78,wNoise(p*pf*1.7-13.0)*.5+.5);
+    pts=mix(.07,max(pt,pt2*.8),fp);
+  }
+  // crackle: sharp thin bright lines, broken into short runs
+  float fk=wFade(560.0,fw),crk=.02;
+  if(fk>0.0){
+    float k1=pow(1.0-abs(wNoise(p*230.0+w*.3)),uWCrkSharp)*smoothstep(.35,.75,wNoise(p*560.0+7.7)*.5+.5);
+    float k2=pow(1.0-abs(wNoise(p*300.0+31.0)),uWCrkSharp*1.15)*smoothstep(.4,.8,wNoise(p*700.0-3.3)*.5+.5);
+    crk=mix(.02,k1+k2*.7,fk);
+  }
+  float m=uWMot*pch*(.8+.4*dust)+uWDust*(dust*.5+.5)*.25;
+  m+=uWPts*pts*(.45+.55*pch)+uWCrk*crk*(.35+.65*pch);
+  // wear round the openings (collar, sleeve ends, bottom hem), its border broken up by the clouds
+  m+=uWOpen*smoothstep(0.0,1.0,open*(.75+.5*(mot*.5+.5)));
+  return clamp(m,0.0,1.0);
+}`;
+const WASH_FRAG=`
+{
+  float fw=length(fwidth(vWashPos));
+  float m=washMask(vWashPos,fw,vOpen);
+  // the knit decides the finest scale: raised fibres take more of the wash than the gaps between the ribs
+  vec3 knit=diffuseColor.rgb/max(diffuse,vec3(1e-4));float kl=dot(knit,vec3(.2126,.7152,.0722));
+  m*=mix(.62,1.25,smoothstep(.45,1.05,kl));
+  if(!gl_FrontFacing)m*=.45;   // the dye shows less on the inside
+  kWash=clamp(m*uWash,0.0,1.0);
+  vec3 washCol=uWBright*mix(vec3(.95,1.0,1.07),vec3(1.07,1.0,.92),uWTone)*mix(.85,1.08,kl);   // grey (cool to warm), still grained by the knit
+  diffuseColor.rgb=mix(diffuseColor.rgb,washCol,kWash);
+}`;
+
+// How close each point of the cloth is to an opening (collar, sleeve ends, bottom hem): 1 at the edge, fading to 0
+// about 5 cm in, measured along the cloth (so a sleeve end doesn't wear the body hanging next to it). The garment is
+// closed cloth with thickness (no open borders), so the openings are found from its shape: the cloth touching the
+// collar rib, the ring at the very bottom, and the ring at the outer end of each sleeve (along the sleeve's own
+// direction, since the sleeves angle down). The rib itself is all opening. Stored per point as aOpen.
+function openingWear(scene){
+  const R=.05;
+  const meshes=[];scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  const main=meshes.reduce((a,b)=>b.geometry.attributes.position.count>a.geometry.attributes.position.count?b:a);
+  const rib=meshes.find(m=>/finishing/.test(m.name));
+  const P=main.geometry.attributes.position,N=P.count,X=i=>P.getX(i),Y=i=>P.getY(i),Z=i=>P.getZ(i);
+  // the cloth as a graph, with split copies of the same point merged
+  const Q=1e5,seen=new Map(),id=new Int32Array(N);
+  for(let i=0;i<N;i++){const k=Math.round(X(i)*Q)+','+Math.round(Y(i)*Q)+','+Math.round(Z(i)*Q);let v=seen.get(k);if(v===undefined){v=i;seen.set(k,v);}id[i]=v;}
+  const idx=main.geometry.index.array,deg=new Int32Array(N+1);
+  for(let t=0;t<idx.length;t+=3)for(let e=0;e<3;e++){deg[id[idx[t+e]]+1]++;deg[id[idx[t+(e+1)%3]]+1]++;}
+  for(let i=0;i<N;i++)deg[i+1]+=deg[i];
+  const adj=new Int32Array(deg[N]),fill=deg.slice(0,N);
+  for(let t=0;t<idx.length;t+=3)for(let e=0;e<3;e++){const a=id[idx[t+e]],b=id[idx[t+(e+1)%3]];adj[fill[a]++]=b;adj[fill[b]++]=a;}
+  // the openings
+  const dist=new Float64Array(N).fill(Infinity),src=[];const seed=i=>{const v=id[i];if(dist[v]>0){dist[v]=0;src.push(v);}};
+  let ymin=Infinity;for(let i=0;i<N;i++)ymin=Math.min(ymin,Y(i));
+  for(let i=0;i<N;i++)if(Y(i)<ymin+.012)seed(i);   // bottom hem
+  for(const side of [1,-1]){   // sleeve ends
+    const S=[];for(let i=0;i<N;i++)if(X(i)*side>.2)S.push(i);if(S.length<10)continue;
+    let cx=0,cy=0,cz=0;for(const i of S){cx+=X(i);cy+=Y(i);cz+=Z(i);}cx/=S.length;cy/=S.length;cz/=S.length;
+    let xx=0,xy=0,xz=0,yy=0,yz=0,zz=0;for(const i of S){const x=X(i)-cx,y=Y(i)-cy,z=Z(i)-cz;xx+=x*x;xy+=x*y;xz+=x*z;yy+=y*y;yz+=y*z;zz+=z*z;}
+    let v=[side,0,0];for(let k=0;k<30;k++){const w=[xx*v[0]+xy*v[1]+xz*v[2],xy*v[0]+yy*v[1]+yz*v[2],xz*v[0]+yz*v[1]+zz*v[2]],l=Math.hypot(...w);v=w.map(c=>c/l);}
+    if(v[0]*side<0)v=v.map(c=>-c);
+    const T=S.map(i=>(X(i)-cx)*v[0]+(Y(i)-cy)*v[1]+(Z(i)-cz)*v[2]),tmax=Math.max(...T);
+    S.forEach((i,k)=>{if(T[k]>tmax-.012)seed(i);});
+  }
+  if(rib){   // cloth within 6 mm of the collar rib
+    const Pr=rib.geometry.attributes.position,c=.01,grid=new Map(),ck=(x,y,z)=>Math.floor(x/c)+','+Math.floor(y/c)+','+Math.floor(z/c);
+    for(let i=0;i<Pr.count;i++)grid.set(ck(Pr.getX(i),Pr.getY(i),Pr.getZ(i)),1);
+    for(let i=0;i<N;i++){if(Y(i)<.55)continue;const x=X(i),y=Y(i),z=Z(i);let near=false;
+      for(let dx=-1;dx<=1&&!near;dx++)for(let dy=-1;dy<=1&&!near;dy++)for(let dz=-1;dz<=1&&!near;dz++)if(grid.has(ck(x+dx*c*.6,y+dy*c*.6,z+dz*c*.6)))near=true;
+      if(near)seed(i);}
+  }
+  // distance along the cloth, out to R (a small binary heap)
+  const heap=[],push=(d,v)=>{heap.push([d,v]);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}},
+    pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
+  for(const v of src)push(0,v);
+  while(heap.length){const [d,v]=pop();if(d>dist[v])continue;
+    for(let k=deg[v];k<deg[v+1];k++){const u=adj[k],nd=d+Math.hypot(X(u)-X(v),Y(u)-Y(v),Z(u)-Z(v));if(nd<dist[u]&&nd<R){dist[u]=nd;push(nd,u);}}}
+  const wear=d=>{const t=Math.max(0,1-d/R);return t*t*(3-2*t);};
+  const mainA=new Float32Array(N);for(let i=0;i<N;i++)mainA[i]=wear(dist[id[i]]);
+  main.geometry.setAttribute('aOpen',new THREE.BufferAttribute(mainA,1));
+  // the stitching and the rest take the value of the nearest point of the cloth
+  const c=.02,grid=new Map(),gk=(x,y,z)=>Math.floor(x/c)+','+Math.floor(y/c)+','+Math.floor(z/c);
+  for(let i=0;i<N;i+=3){const k=gk(X(i),Y(i),Z(i));(grid.get(k)||grid.set(k,[]).get(k)).push(i);}
+  for(const m of meshes){
+    if(m===main)continue;
+    const Pm=m.geometry.attributes.position,a=new Float32Array(Pm.count);
+    for(let i=0;i<Pm.count;i++){
+      if(m===rib){a[i]=1;continue;}
+      const x=Pm.getX(i),y=Pm.getY(i),z=Pm.getZ(i),gx=Math.floor(x/c),gy=Math.floor(y/c),gz=Math.floor(z/c);let best=1e9,bi=-1;
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++){const l=grid.get((gx+dx)+','+(gy+dy)+','+(gz+dz));if(!l)continue;
+        for(const j of l){const dd=(X(j)-x)**2+(Y(j)-y)**2+(Z(j)-z)**2;if(dd<best){best=dd;bi=j;}}}
+      a[i]=bi<0?0:mainA[bi];
+    }
+    m.geometry.setAttribute('aOpen',new THREE.BufferAttribute(a,1));
+  }
+}
 
 /* ------------------------- ORB fabric shader code ------------------------ */
 const VERT_HEAD=`
@@ -220,6 +366,7 @@ export function createShirt({canvas,mobile,mobileMemory,reduced,power,assets,onE
     uTwistFlowPower:{value:.775},uSleeveBoost:{value:.8},uSleeveArc:{value:1},
     uDir:{value:new THREE.Vector3(.85,0,.53).normalize()},uArtRough:{value:.5}
   };
+  const wash={value:FABRIC_WASH},washTune=Object.fromEntries(Object.entries(WASH_TUNE).map(([k,v])=>[k,{value:v}]));
   const lightEnvRotation={value:new THREE.Matrix3()},envWA={value:1},envWB={value:0},envB={value:null},blackLight={value:0};
   const artwork={map:{value:null},has:{value:0}};
 
@@ -230,7 +377,7 @@ export function createShirt({canvas,mobile,mobileMemory,reduced,power,assets,onE
       Object.assign(sh.uniforms,uni);
       sh.uniforms.uFlowHalfWidth={value:halfWidth};
       sh.uniforms.uArtwork=artwork.map;sh.uniforms.uHasArtwork=art?artwork.has:{value:0};
-      sh.uniforms.uBlackLight=blackLight;sh.uniforms.uFabricReactive={value:1};
+      sh.uniforms.uBlackLight=blackLight;sh.uniforms.uFabricReactive={value:1};sh.uniforms.uWash=wash;Object.assign(sh.uniforms,washTune);
       sh.uniforms.uLightEnvRotation=lightEnvRotation;sh.uniforms.uEnvWA=envWA;sh.uniforms.uEnvWB=envWB;sh.uniforms.uEnvB=envB;
       let envChunk=THREE.ShaderChunk.envmap_physical_pars_fragment;
       envChunk=mustReplace(envChunk,'inverseTransformDirection( normal, viewMatrix );','uLightEnvRotation * inverseTransformDirection( normal, viewMatrix );','env normal');
@@ -268,8 +415,9 @@ vec4 orbEnv(vec3 d,float r){vec4 c=textureCubeUV(envMap,d,r)*uEnvWA;if(uEnvWB>0.
       lighting=lighting.slice(0,dirStart)+directional+lighting.slice(dirEnd);
       sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <lights_fragment_begin>',lighting,'lights include');
       sh.fragmentShader='uniform mat3 uLightEnvRotation;\n'+mustReplace(sh.fragmentShader,'#include <envmap_physical_pars_fragment>',envChunk,'env include');
-      sh.vertexShader=VERT_HEAD+sh.vertexShader;
+      sh.vertexShader=VERT_HEAD+WASH_VERT_HEAD+sh.vertexShader;
       sh.vertexShader=mustReplace(sh.vertexShader,'#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+       ${WASH_VERT}
        #ifdef ORB_ARTWORK
        vArtworkUv = aArtworkUv; vArtworkClamp = aArtworkClamp;
        #else
@@ -294,11 +442,12 @@ vec4 orbEnv(vec3 d,float r){vec4 c=textureCubeUV(envMap,d,r)*uEnvWA;if(uEnvWB>0.
        }
        #endif`,'normal');
       sh.vertexShader=mustReplace(sh.vertexShader,'#include <begin_vertex>','#include <begin_vertex>\n#ifdef ORB_MOTION\n transformed += gDisp;\n#endif','vertex');
-      sh.fragmentShader=FRAG_HEAD+'\n'+sh.fragmentShader;
+      sh.fragmentShader=FRAG_HEAD+WASH_FRAG_HEAD+'\n'+sh.fragmentShader;
       sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <normal_fragment_maps>','kEffectNormal=normal;\n#include <normal_fragment_maps>','normal maps');
-      sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <map_fragment>','#include <map_fragment>\n'+FRAG_PRINT,'map');
+      sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <map_fragment>','#include <map_fragment>\n'+WASH_FRAG+FRAG_PRINT,'map');
       sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <aomap_fragment>','#include <aomap_fragment>\n'+FRAG_EMISSION,'ao');
-      sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, clamp(uArtRough, 0.02, 1.0), clamp(kArtworkMask, 0.0, 1.0));','roughness');
+      sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, clamp(uArtRough, 0.02, 1.0), clamp(kArtworkMask, 0.0, 1.0));\n roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + uWMatte), kWash*(1.0-kArtworkMask));','roughness');
+      sh.fragmentShader=mustReplace(sh.fragmentShader,'#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\n material.sheenColor *= 1.0-uWSheen*kWash*(1.0-kArtworkMask);\n#endif','sheen');
     };
     material.customProgramCacheKey=()=>'fireside-orb-fabric-'+Object.keys(defines).sort().join('-');
     material.needsUpdate=true;
@@ -487,6 +636,7 @@ vec4 orbEnv(vec3 d,float r){vec4 c=textureCubeUV(envMap,d,r)*uEnvWA;if(uEnvWB>0.
     tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;
     artwork.map.value=tex;artwork.has.value=1;
     const aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    openingWear(gltf.scene);
     const root=gltf.scene;const halfWidth=.2992915344238281;
     root.traverse(o=>{
       if(!o.isMesh)return;
