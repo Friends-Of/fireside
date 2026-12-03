@@ -145,8 +145,6 @@ const io=new IntersectionObserver(es=>{
       img.addEventListener('error',failed);
       if(img.complete&&!img.naturalWidth)failed();   // already broken before we got here
     }
-    // whatever happened (a stalled decode, a reveal cut short, a theme switch mid-reveal), it's fully shown 8s after it came into view
-    setTimeout(()=>finish(img),8000);
   }
 },{rootMargin:'0px 0px -10% 0px'});
 
