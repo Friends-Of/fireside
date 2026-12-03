@@ -14,7 +14,7 @@ const pick=img=>root.dataset.scheme==='light'?img.dataset.day:img.dataset.night;
 for(const img of themed)img.setAttribute('src',pick(img));
 addEventListener('fireside:theme',()=>{
   for(const img of themed){
-    const next=pick(img);if(img.getAttribute('src')===next)continue;
+    const next=pick(img);if(img.getAttribute('src').replace(/[?&]retry=\d+$/,'')===next)continue;
     if(!img.complete||!img.naturalWidth||img.classList.contains('rv-wait')){img.setAttribute('src',next);continue;}   // not shown yet
     const old=img.cloneNode();old.removeAttribute('loading');old.alt='';old.setAttribute('aria-hidden','true');
     Object.assign(old.style,{position:'absolute',left:img.offsetLeft+'px',top:img.offsetTop+'px',width:img.offsetWidth+'px',height:img.offsetHeight+'px',
@@ -79,14 +79,6 @@ function finish(img){
   img._rvc?.remove();img._rvc=null;
   img.classList.remove('rv-wait');img.style.clipPath='';img.style.background='';
 }
-// Fallback: show the image as is (still loading or not), with no reveal.
-function showPlain(img){
-  img._done=true;gio.unobserve(img);glitchEnd(img);
-  img.classList.remove('rv-wait');img.style.clipPath='';img.style.backgroundColor='';
-}
-// Still failing after the retry: keep the box at its average colour instead of a broken-image icon.
-// A theme switch sets a fresh src, which loads normally if the connection is back.
-function gaveUp(img){img.style.backgroundColor='var(--avg)';img.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';}
 function play(img){
   img._done=true;
   if(reduced){img.classList.add('rv-fade');img.classList.remove('rv-wait');setTimeout(()=>{glitchEnd(img);img.style.backgroundColor='';},400);gio.unobserve(img);return;}
@@ -121,7 +113,7 @@ function play(img){
       img.style.clipPath=`inset(0 0 ${Math.max(0,h-shown)}px 0)`;
     }
     if(pass<3)requestAnimationFrame(step);
-    else{img.style.clipPath='';img.style.background='';if(statik)img.style.position='';c.remove();img._rvc=null;glitchEnd(img);}
+    else{img.classList.remove('rv-wait');img.style.clipPath='';img.style.background='';if(statik)img.style.position='';c.remove();img._rvc=null;glitchEnd(img);}   // always unhides, even if a frame gap skipped the scan pass
   }catch{finish(img);}})(t0);
 }
 
@@ -138,15 +130,15 @@ const io=new IntersectionObserver(es=>{
     const go=()=>{if(img._done)return;Promise.race([img.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]).then(()=>setTimeout(()=>{if(!img._done)try{play(img);}catch{finish(img);}},Math.max(0,slot-performance.now())));};
     if(img.complete&&img.naturalWidth)go();
     else{
-      img.addEventListener('load',go,{once:true});
-      // A load that fails is retried once; one that never finishes is shown without the reveal, so no box stays empty.
-      let retried=false;
-      const failed=()=>{if(img._done)return;if(!retried){retried=true;const s=img.getAttribute('src');img.setAttribute('src',s+(s.includes('?')?'&':'?')+'retry=1');}else{showPlain(img);gaveUp(img);}};
+      // A load that fails is retried until it arrives (after 0.5, 1, 2, 4, 8, then every 10 seconds), with the glitch
+      // running meanwhile; then it reveals as normal. It never gives up. Once the picture is in, no retry touches it.
+      let tries=0,retryTimer=0;
+      img.addEventListener('load',()=>{clearTimeout(retryTimer);go();},{once:true});
+      const failed=()=>{if(img._done)return;clearTimeout(retryTimer);tries++;retryTimer=setTimeout(()=>{if(img._done||img.complete&&img.naturalWidth)return;
+        const s=img.getAttribute('src').replace(/[?&]retry=\d+$/,'');img.setAttribute('src',s+(s.includes('?')?'&':'?')+'retry='+tries);},Math.min(10000,500*2**(tries-1)));};
       img.addEventListener('error',failed);
       if(img.complete&&!img.naturalWidth)failed();   // already broken before we got here
     }
-    // whatever happened (a stalled decode, a reveal cut short, a theme switch mid-reveal), it's fully shown 8s after it came into view
-    setTimeout(()=>finish(img),8000);
   }
 },{rootMargin:'0px 0px -10% 0px'});
 

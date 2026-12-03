@@ -113,7 +113,7 @@ function play(img){
       img.style.clipPath=`inset(0 0 ${Math.max(0,h-shown)}px 0)`;
     }
     if(pass<3)requestAnimationFrame(step);
-    else{img.style.clipPath='';img.style.background='';if(statik)img.style.position='';c.remove();img._rvc=null;glitchEnd(img);}
+    else{img.classList.remove('rv-wait');img.style.clipPath='';img.style.background='';if(statik)img.style.position='';c.remove();img._rvc=null;glitchEnd(img);}   // always unhides, even if a frame gap skipped the scan pass
   }catch{finish(img);}})(t0);
 }
 
