@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gear · Fireside Creative Technology</title>
-<meta name="description" content="Fireside Creative Technology gear. Now on pre-order: Chain Reaction, a black unisex printed tee, $30.">
+<meta name="description" content="Fireside Creative Technology gear. Now on pre-order: Chain Reaction, a unisex printed tee in Ether, $30.">
 <meta name="theme-color" content="#1a1a1a">
 <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://fireside.technology/gear/">
 <meta property="og:title" content="Gear · Fireside Creative Technology">
-<meta property="og:description" content="Fireside Creative Technology gear. Now on pre-order: Chain Reaction, a black unisex printed tee, $30.">
+<meta property="og:description" content="Fireside Creative Technology gear. Now on pre-order: Chain Reaction, a unisex printed tee in Ether, $30.">
 <meta property="og:image" content="https://fireside.technology/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <script>
@@ -87,30 +87,31 @@
           <button class="handle" type="button" tabindex="-1"><span class="handle-label">Size</span><svg viewBox="0 0 14 14"><path d="M2 7h10M8 3l4 4-4 4"/></svg></button>
         </div>
       </fieldset>
-      <button class="buy" type="submit" aria-disabled="true"><span>Pre-order</span><span aria-hidden="true">↗</span></button>
+      <div class="fulfillment-actions"><button class="buy" type="submit" data-fulfillment="pickup" aria-disabled="true"><span>Free Portland pickup</span><span aria-hidden="true">↗</span></button><button class="buy" type="submit" data-fulfillment="shipping" aria-disabled="true"><span>Ship it · $6</span><span aria-hidden="true">↗</span></button></div>
       </div>
       <p class="sr-only" role="status" id="buy-status"></p>
     </form>
-    <!-- The only place the Stripe links live. With JavaScript off, these are the checkout. -->
+    <!-- These are also the checkout links when JavaScript is unavailable. -->
     <ul class="checkout" id="checkout-links">
-      <li><a href="https://buy.stripe.com/9B67sLc2E4kkfragDmfbq01" data-size="S">Pre-order S · $30</a></li>
-      <li><a href="https://buy.stripe.com/6oU5kDc2Eg324Mw2Mwfbq02" data-size="M">Pre-order M · $30</a></li>
-      <li><a href="https://buy.stripe.com/dRm7sL6Ik8AAbaU3QAfbq03" data-size="L">Pre-order L · $30</a></li>
-      <li><a href="https://buy.stripe.com/14AbJ11o07ww92M1Isfbq04" data-size="XL">Pre-order XL · $30</a></li>
-      <li><a href="https://buy.stripe.com/fZu7sL1o0aIIbaUgDmfbq05" data-size="2XL">Pre-order 2XL · $30</a></li>
+      <li class="fulfillment-actions"><a href="https://buy.stripe.com/9B67sLc2E4kkfragDmfbq01" data-size="S" data-fulfillment="pickup">S · Free pickup</a><a href="https://buy.stripe.com/9B6aEX8Qs044en60Eofbq07" data-size="S" data-fulfillment="shipping">S · Ship for $6</a></li>
+      <li class="fulfillment-actions"><a href="https://buy.stripe.com/6oU5kDc2Eg324Mw2Mwfbq02" data-size="M" data-fulfillment="pickup">M · Free pickup</a><a href="https://buy.stripe.com/dRm7sL1o0dUUbaU3QAfbq08" data-size="M" data-fulfillment="shipping">M · Ship for $6</a></li>
+      <li class="fulfillment-actions"><a href="https://buy.stripe.com/dRm7sL6Ik8AAbaU3QAfbq03" data-size="L" data-fulfillment="pickup">L · Free pickup</a><a href="https://buy.stripe.com/7sY14naYA8AAa6Q5YIfbq09" data-size="L" data-fulfillment="shipping">L · Ship for $6</a></li>
+      <li class="fulfillment-actions"><a href="https://buy.stripe.com/14AbJ11o07ww92M1Isfbq04" data-size="XL" data-fulfillment="pickup">XL · Free pickup</a><a href="https://buy.stripe.com/9B6aEX7ModUU1Akcn6fbq06" data-size="XL" data-fulfillment="shipping">XL · Ship for $6</a></li>
+      <li class="fulfillment-actions"><a href="https://buy.stripe.com/fZu7sL1o0aIIbaUgDmfbq05" data-size="2XL" data-fulfillment="pickup">2XL · Free pickup</a><a href="https://buy.stripe.com/28EeVd4Acg32a6Q5YIfbq0a" data-size="2XL" data-fulfillment="shipping">2XL · Ship for $6</a></li>
     </ul>
   </div>
   <div class="order-col">
     <dl class="details">
-      <div><dt>Blank</dt><dd>A heavyweight tee in Mineral Black with a matte, mottled finish. It’s cut oversized with dropped shoulders, with a small Fireside wordmark on the chest and a white screen print on the back. 100% ring-spun cotton, 7.7 oz (260 GSM). Unisex S–2XL.</dd></div>
-      <div><dt>Pickup</dt><dd>Pickup only at our year-end party. We’ll email the date, location, and pickup instructions once the venue is confirmed.</dd></div>
+      <div><dt>Blank</dt><dd>A heavyweight tee in Ether with a matte, mottled finish. It’s cut oversized with dropped shoulders, with a small Fireside wordmark on the chest and a white screen print on the back. 100% ring-spun cotton, 7.7 oz (260 GSM). Unisex S–2XL.</dd></div>
+      <div><dt>Pickup</dt><dd>Free Portland pickup. We’ll email details when your shirt is ready.</dd></div>
+      <div><dt>Shipping</dt><dd>$6 for one tee to the contiguous 48 states. Enter your delivery address on Stripe. Orders to Alaska or Hawaii will be canceled and refunded.</dd></div>
       <div><dt>Orders</dt><dd>Questions about your order? Contact us via <a class="contact" href="#contact">Email</a> or <a href="https://instagram.com/fireside.technology" target="_blank" rel="noopener" aria-label="Instagram (opens in a new tab)">Instagram</a></dd></div>
     </dl>
   </div>
 </section>
 <section class="gallery" aria-label="Campaign images">
   <figure class="g-port"><img style="--avg-day:#666a6d;--avg-night:#303837;background-color:var(--avg)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-day="../assets/gear/back-day.webp" data-night="../assets/gear/back-night.webp" alt="A woman stands back to camera holding a coiled signal cable, with the tee’s rippling back print visible" width="1122" height="1402" loading="lazy" decoding="async" fetchpriority="low"><noscript><img style="background-color:#303837" src="../assets/gear/back-night.webp" alt="A woman stands back to camera holding a coiled signal cable, with the tee’s rippling back print visible" width="1122" height="1402" loading="lazy" decoding="async" fetchpriority="low"></noscript><figcaption>Back · AI campaign image</figcaption></figure>
-  <figure class="g-port mockup"><img style="--avg-day:#91908c;--avg-night:#1f1f1f;background-color:var(--avg)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-day="../assets/gear/front-mockup-day.webp" data-night="../assets/gear/front-mockup-night.webp" alt="Front of the black Chain Reaction tee with its small chest mark, 3D mockup" width="1248" height="1280" loading="lazy" decoding="async" fetchpriority="low"><noscript><img style="background-color:#1f1f1f" src="../assets/gear/front-mockup-night.webp" alt="Front of the black Chain Reaction tee with its small chest mark, 3D mockup" width="1248" height="1280" loading="lazy" decoding="async" fetchpriority="low"></noscript><figcaption>Front · 3D mockup</figcaption></figure>
+  <figure class="g-port mockup"><img style="--avg-day:#91908c;--avg-night:#1f1f1f;background-color:var(--avg)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-day="../assets/gear/front-mockup-day.webp" data-night="../assets/gear/front-mockup-night.webp" alt="Front of the Ether Chain Reaction tee with its small chest mark, 3D mockup" width="1248" height="1280" loading="lazy" decoding="async" fetchpriority="low"><noscript><img style="background-color:#1f1f1f" src="../assets/gear/front-mockup-night.webp" alt="Front of the black Chain Reaction tee with its small chest mark, 3D mockup" width="1248" height="1280" loading="lazy" decoding="async" fetchpriority="low"></noscript><figcaption>Front · 3D mockup</figcaption></figure>
   <figure><img style="--avg-day:#676363;--avg-night:#34333e;background-color:var(--avg)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-day="../assets/gear/light-rail-day.webp" data-night="../assets/gear/light-rail-night.webp" alt="A creative technologist wearing the Fireside tee stands at a light rail" width="1536" height="1024" loading="lazy" decoding="async" fetchpriority="low"><noscript><img style="background-color:#34333e" src="../assets/gear/light-rail-night.webp" alt="A creative technologist wearing the Fireside tee stands at a light rail" width="1536" height="1024" loading="lazy" decoding="async" fetchpriority="low"></noscript><figcaption>At the light rail · AI campaign image</figcaption></figure>
   <figure><img style="--avg-day:#7b7e7d;--avg-night:#3d4248;background-color:var(--avg)" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-day="../assets/gear/projector-day.webp" data-night="../assets/gear/projector-night.webp" alt="A man wearing the Fireside tee aligns a projector in a fabrication space" width="1536" height="1024" loading="lazy" decoding="async" fetchpriority="low"><noscript><img style="background-color:#3d4248" src="../assets/gear/projector-night.webp" alt="A man wearing the Fireside tee aligns a projector in a fabrication space" width="1536" height="1024" loading="lazy" decoding="async" fetchpriority="low"></noscript><figcaption>At the projector · AI campaign image</figcaption></figure>
 </section>

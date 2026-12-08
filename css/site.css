@@ -463,3 +463,7 @@ html.theme-swap *,html.theme-swap *::before,html.theme-swap *::after{transition:
 @keyframes buy-sweep{to{transform:translateX(110%)}}
 @keyframes buy-nudge{40%{transform:translate(3px,-3px)}}
 @media (prefers-reduced-motion:reduce){.buy.wake::after,.buy.wake>span:last-child{animation:none}}
+
+/* Gear pickup and shipping choices. */
+.fulfillment-actions{display:flex;flex:1 1 100%;flex-wrap:wrap;gap:10px}
+.fulfillment-actions .buy,.checkout .fulfillment-actions a{flex:1 1 170px}
